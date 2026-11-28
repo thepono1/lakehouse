@@ -1,0 +1,2 @@
+{"question": "What deflated Sharpe did the first D9 vol-targeted BTC/ETH trend run get, and why did it fail?", "expected_doc": "research/d9_btc_eth_trend/RESULT.md", "expected_numbers": ["0.933"]}
+{"question": "Which trend rule and vol target did D9 v2 pick for BTC and ETH?", "expected_doc": "research/d9_btc_eth_trend/RESULT_v2.md", "expected_numbers": ["40"]}

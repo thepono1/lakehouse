@@ -1,0 +1,14 @@
+# Unity Catalog objects. Free Edition ships a default catalog you cannot always create beside;
+# if `catalogs` creation is refused, set -v catalog=<your existing catalog> and drop the catalog block.
+resources:
+  schemas:
+    hl:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: Hyperliquid medallion tables (bronze, silver, gold)
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.hl.name}
+      name: landing
+      comment: Raw JSONL landed from the laptop (candles, bot trades, audit log)

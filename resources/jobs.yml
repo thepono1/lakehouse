@@ -1,0 +1,36 @@
+resources:
+  jobs:
+    hl_medallion:
+      name: hl-medallion
+      # Serverless job compute: the only compute Free Edition offers.
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - mlflow-skinny
+              - scipy
+      tasks:
+        - task_key: landing_check
+          notebook_task:
+            notebook_path: ../notebooks/00_landing_check.py
+            base_parameters: { landing: "/Volumes/${var.catalog}/${resources.schemas.hl.name}/landing" }
+          environment_key: default
+        - task_key: bronze
+          depends_on: [{ task_key: landing_check }]
+          notebook_task:
+            notebook_path: ../notebooks/01_bronze.py
+            base_parameters: &p { catalog: "${var.catalog}", schema: "${resources.schemas.hl.name}", landing: "/Volumes/${var.catalog}/${resources.schemas.hl.name}/landing" }
+          environment_key: default
+        - task_key: silver
+          depends_on: [{ task_key: bronze }]
+          notebook_task: { notebook_path: ../notebooks/02_silver.py, base_parameters: *p }
+          environment_key: default
+        - task_key: gold
+          depends_on: [{ task_key: silver }]
+          notebook_task: { notebook_path: ../notebooks/03_gold.py, base_parameters: *p }
+          environment_key: default
+        - task_key: mlflow_gates
+          depends_on: [{ task_key: gold }]
+          notebook_task: { notebook_path: ../notebooks/04_mlflow_gates.py, base_parameters: *p }
+          environment_key: default

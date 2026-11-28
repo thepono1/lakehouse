@@ -1,0 +1,23 @@
+[project]
+name = "lakehouse"
+version = "0.1.0"
+description = "Hyperliquid medallion lakehouse (Delta + MLflow), runs locally and as a Databricks Asset Bundle"
+requires-python = ">=3.10,<3.13"
+dependencies = ["requests>=2.31"]
+
+[project.optional-dependencies]
+spark = ["pyspark==3.5.3", "delta-spark==3.2.1", "mlflow-skinny>=3.1,<4", "numpy", "scipy", "pandas"]
+agent = ["langgraph>=1.0", "langchain>=1.0", "rank_bm25", "mlflow-skinny>=3.1,<4"]
+databricks = ["databricks-langchain", "databricks-vectorsearch", "databricks-agents", "databricks-sdk"]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

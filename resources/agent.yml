@@ -1,0 +1,38 @@
+# Research analyst agent job. Needs gold tables (hl_medallion) and research_chunks.jsonl in the landing Volume.
+# Vector Search endpoint and index are created by the notebook (src/lakehouse/agent/vector_search.py), not here.
+resources:
+  jobs:
+    research_agent:
+      name: research-agent
+      environments:
+        - environment_key: agent
+          spec:
+            client: "2"
+            dependencies:
+              # exact pins: unpinned, serverless pip gave up (ResolutionTooDeep); set from uv pip compile --python-version 3.11
+              - mlflow-skinny==3.18.0
+              - mlflow==3.18.0
+              - langgraph==1.2.24
+              - langchain==1.5.2
+              - langchain-core==1.8.5
+              - rank-bm25==0.2.2
+              - databricks-langchain==0.23.0
+              - databricks-vectorsearch==0.82
+              - databricks-agents==1.13.0
+              - databricks-sdk==0.171.0
+              - numpy==1.26.4  # held: newer pandas/numpy/pyarrow break serverless spark
+              - pandas==2.2.3
+              - pyarrow==16.1.0
+      tasks:
+        - task_key: agent
+          notebook_task:
+            notebook_path: ../notebooks/05_agent.py
+            base_parameters:
+              catalog: "${var.catalog}"
+              schema: "${resources.schemas.hl.name}"
+              landing: "/Volumes/${var.catalog}/${resources.schemas.hl.name}/landing"
+              llm_endpoint: "${var.llm_endpoint}"
+              vs_endpoint: lakehouse-vs
+              warehouse_id: "${var.warehouse_id}"
+              deploy: "false"
+          environment_key: agent

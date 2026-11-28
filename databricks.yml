@@ -1,0 +1,25 @@
+# Databricks Asset Bundle. Deploy: databricks bundle deploy -t dev   Run: databricks bundle run hl_medallion -t dev
+bundle:
+  name: lakehouse
+
+variables:
+  catalog:
+    default: lakehouse
+  schema:
+    default: hl
+  llm_endpoint:
+    default: databricks-meta-llama-3-3-70b-instruct
+  warehouse_id:
+    description: SQL warehouse the agent's read-only SQL tool runs on (databricks warehouses list)
+    default: ""
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      # host comes from `databricks auth login` (profile), never hard-coded here
+      root_path: ~/.bundle/${bundle.name}/${bundle.target}
