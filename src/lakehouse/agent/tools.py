@@ -18,6 +18,13 @@ FORBIDDEN = re.compile(
     r"|vacuum|optimize|call|exec|execute|set|use|load|install|refresh|restore|msck|analyze|into)\b",
     re.I,
 )
+# Functions that reach outside the whitelisted tables, read secrets or spend money (Databricks SQL and SQLite).
+FORBIDDEN_FUNCS = re.compile(
+    r"\b(secret|try_secret|list_secrets|ai_\w+|vector_search|http_request|read_files|read_kafka|read_kinesis"
+    r"|read_pubsub|read_pulsar|read_statestore|cloud_files_state|java_method|reflect|try_reflect|identifier"
+    r"|load_extension|readfile|writefile)\s*\(",
+    re.I,
+)
 CLAUSE_END = re.compile(r"\b(where|group|order|limit|having|join|on|union|intersect|except|window|qualify)\b|\)", re.I)
 
 
@@ -27,13 +34,15 @@ class SQLRejected(ValueError):
 
 def _from_tables(sql: str) -> list[str]:
     """Every table named after FROM (including comma lists) or JOIN. Subqueries start with '(' and are skipped."""
-    names = re.findall(r"\bjoin\s+([`\"\w.]+)", sql, re.I)
-    for m in re.finditer(r"\bfrom\s+", sql, re.I):
+    names = re.findall(r"\bjoin\b\s*([`\"\w.]+)", sql, re.I)
+    for m in re.finditer(r"\bfrom\b\s*", sql, re.I):  # no whitespace needed: FROM`t` is valid SQL
         rest = sql[m.end() :]
         end = CLAUSE_END.search(rest)
         for part in (rest[: end.start()] if end else rest).split(","):
             part = part.strip()
             if part and not part.startswith("("):
+                if "(" in part:  # e.g. TABLESAMPLE (...): the ')' cut the list short, so later tables would be missed
+                    raise SQLRejected(f"cannot parse table list: {part}")
                 names.append(part.split()[0])
     return [n.strip('`"').lower() for n in names]
 
@@ -50,6 +59,8 @@ def guard_sql(sql: str, allowed: tuple[str, ...] = config.SQL_TABLES) -> str:
         raise SQLRejected("only SELECT is allowed")
     if m := FORBIDDEN.search(s):
         raise SQLRejected(f"forbidden keyword: {m.group(1)}")
+    if m := FORBIDDEN_FUNCS.search(s):
+        raise SQLRejected(f"forbidden function: {m.group(1)}")
     ctes = {c.lower() for c in re.findall(r"(?:\bwith|,)\s*(\w+)\s+as\s*\(", s, re.I)}
     tables = _from_tables(s)
     if not tables:
